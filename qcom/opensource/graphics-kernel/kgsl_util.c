@@ -140,12 +140,13 @@ int kgsl_zap_shader_load(struct device *dev, const char *name)
 		goto out;
 	}
 
-	if (mem_size > resource_size(&res)) {
+	/* TrustZone only accepts page aligned regions */
+	mem_phys = ALIGN(res.start, SZ_4K);
+
+	if (mem_phys + mem_size > res.end + 1) {
 		ret = -E2BIG;
 		goto out;
 	}
-
-	mem_phys = res.start;
 
 	mem_region = memremap(mem_phys, mem_size, MEMREMAP_WC);
 	if (!mem_region) {

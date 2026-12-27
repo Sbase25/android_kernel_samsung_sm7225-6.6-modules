@@ -231,6 +231,16 @@ int a6xx_hfi_init(struct adreno_device *adreno_dev)
 	return PTR_ERR_OR_ZERO(hfi->hfi_mem);
 }
 
+/*
+ * The A619 GMU firmware on SM7225 leaves the message size out of the header
+ * that it acknowledges, so compare only the message id and sequence number.
+ */
+static bool a6xx_hfi_ack_matches(u32 sent, u32 rcvd)
+{
+	return MSG_HDR_GET_ID(sent) == MSG_HDR_GET_ID(rcvd) &&
+		MSG_HDR_GET_SEQNUM(sent) == MSG_HDR_GET_SEQNUM(rcvd);
+}
+
 int a6xx_receive_ack_cmd(struct a6xx_gmu_device *gmu, void *rcvd,
 	struct pending_cmd *ret_cmd)
 {
@@ -243,7 +253,7 @@ int a6xx_receive_ack_cmd(struct a6xx_gmu_device *gmu, void *rcvd,
 	if (ret_cmd == NULL)
 		return -EINVAL;
 
-	if (CMP_HFI_ACK_HDR(ret_cmd->sent_hdr, req_hdr)) {
+	if (a6xx_hfi_ack_matches(ret_cmd->sent_hdr, req_hdr)) {
 		memcpy(&ret_cmd->results, ack, MSG_HDR_GET_SIZE(hdr) << 2);
 		return 0;
 	}
