@@ -1082,6 +1082,7 @@ static struct fastrpc_pool_ctx *fastrpc_session_alloc(
 		return fl->sctx;
 
 	spin_lock_irqsave(&cctx->lock, flags);
+again:
 	for (i = 0; i < cctx->sesscount; i++) {
 		/*
 		 * Session is chosen based on following conditions:
@@ -1115,6 +1116,14 @@ static struct fastrpc_pool_ctx *fastrpc_session_alloc(
 			session->usecount++;
 			break;
 		}
+	}
+	/*
+	 * The ADSP of older chips has only two context banks of its own. Their
+	 * software expects a place in the shared one when these are taken.
+	 */
+	if (!session && !secure && !sharedcb && cctx->domain_id == ADSP_DOMAIN_ID) {
+		sharedcb = true;
+		goto again;
 	}
 	spin_unlock_irqrestore(&cctx->lock, flags);
 
@@ -1180,6 +1189,14 @@ static int get_buffer_attr(struct dma_buf *buf, bool *exclusive_access)
 	*exclusive_access = false;
 
 	err = mem_buf_dma_buf_get_vmperm(buf, &vmids_list, &perms, &vmids_list_len);
+	/*
+	 * Only the heaps of Qualcomm keep track of the VMs. Memory from another
+	 * heap cannot be shared with them, so it always belongs to this VM.
+	 */
+	if (err == -EINVAL) {
+		*exclusive_access = true;
+		return 0;
+	}
 	if (err)
 		return err;
 	/*

@@ -268,6 +268,8 @@ static long old_init(struct old_user *ou, void __user *argp, size_t size)
 		fixed.name = old.file;
 		return old_call(ou, FASTRPC_IOCTL_INIT_CREATE_STATIC, &fixed, sizeof(fixed));
 	case 3:
+		/* the processes of the sensors share a context bank */
+		((struct fastrpc_user *)ou->file->private_data)->sharedcb = true;
 		return fastrpc_device_ioctl(ou->file, FASTRPC_IOCTL_INIT_ATTACH_SNS, 0);
 	default:
 		return -ENOTTY;
