@@ -1871,6 +1871,13 @@ int ipa_drop_stats_init(void)
 	u32 reg_idx;
 	u32 mask, pipe_bitmask[IPA_EP_ARR_SIZE] = {0};
 
+	/*
+	 * On v4.7 the table of the drop stats belongs to the modem: it is told
+	 * where to find it, and stops with an assert when it is in use already.
+	 */
+	if (ipa3_ctx->ipa_hw_type == IPA_HW_v4_7)
+		return 0;
+
 	mask = ipa_hw_stats_get_ep_bit_n_idx(
 		IPA_CLIENT_USB_CONS,
 		&reg_idx);
