@@ -6508,6 +6508,10 @@ static u16 msm_dai_q6_mi2s_get_num_channels(u16 config)
 	}
 }
 
+/*
+ * A direction without data lines keeps a stream here, or ASoC refuses the link
+ * of the card that names it. It can not be used: hw_params() checks the lines.
+ */
 static int msm_dai_q6_mi2s_platform_data_validation(
 	struct platform_device *pdev, struct snd_soc_dai_driver *dai_driver)
 {
@@ -6537,8 +6541,8 @@ static int msm_dai_q6_mi2s_platform_data_validation(
 		dai_driver->playback.channels_min = 1;
 		dai_driver->playback.channels_max = ch_cnt << 1;
 	} else {
-		dai_driver->playback.channels_min = 0;
-		dai_driver->playback.channels_max = 0;
+		dai_driver->playback.channels_min = 1;
+		dai_driver->playback.channels_max = 2;
 	}
 	rc = msm_dai_q6_mi2s_get_lineconfig(mi2s_pdata->tx_sd_lines,
 					    &sd_line, &ch_cnt);
@@ -6554,8 +6558,8 @@ static int msm_dai_q6_mi2s_platform_data_validation(
 		dai_driver->capture.channels_min = 1;
 		dai_driver->capture.channels_max = ch_cnt << 1;
 	} else {
-		dai_driver->capture.channels_min = 0;
-		dai_driver->capture.channels_max = 0;
+		dai_driver->capture.channels_min = 1;
+		dai_driver->capture.channels_max = 2;
 	}
 
 	dev_dbg(&pdev->dev, "%s: playback sdline 0x%x capture sdline 0x%x\n",
@@ -7174,8 +7178,8 @@ static int msm_dai_q6_meta_mi2s_platform_data_validation(
 		dai_driver->playback.channels_min = 1;
 		dai_driver->playback.channels_max = ch_cnt_sum << 1;
 	} else {
-		dai_driver->playback.channels_min = 0;
-		dai_driver->playback.channels_max = 0;
+		dai_driver->playback.channels_min = 1;
+		dai_driver->playback.channels_max = 2;
 	}
 
 	dev_dbg(&pdev->dev, "%s: sdline 0x%x 0x%x 0x%x 0x%x\n", __func__,

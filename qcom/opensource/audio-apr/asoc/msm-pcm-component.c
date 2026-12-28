@@ -208,6 +208,23 @@ static int msm_co_get_codec_caps(struct snd_soc_component *component,
 }
 
 /*
+ * The mixers of the drivers keep the number of a back end where ASoC expects a
+ * register. ASoC used to pass over a component without registers in silence,
+ * now it prints an error for each of the thousands of accesses.
+ */
+static unsigned int msm_c_read(struct snd_soc_component *component,
+			       unsigned int reg)
+{
+	return 0;
+}
+
+static int msm_c_write(struct snd_soc_component *component, unsigned int reg,
+		       unsigned int val)
+{
+	return 0;
+}
+
+/*
  * ASoC treats a callback that is there differently from one that is missing,
  * so only offer what the driver has.
  */
@@ -257,6 +274,11 @@ int msm_pcm_register_component(struct device *dev, struct msm_pcm_component *com
 		drv->pcm_construct = msm_c_construct;
 	if (comp->pcm_free)
 		drv->pcm_destruct = msm_c_destruct;
+
+	if (!drv->read && !drv->write) {
+		drv->read = msm_c_read;
+		drv->write = msm_c_write;
+	}
 
 	return snd_soc_register_component(dev, drv, NULL, 0);
 }

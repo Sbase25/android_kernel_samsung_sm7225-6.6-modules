@@ -6569,7 +6569,6 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 		MSM_LINK_PLATFORM("msm-compress-dsp"),
 		.dynamic = 1,
 		.dpcm_playback = 1,
-		.dpcm_capture = 1,
 		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
 			 SND_SOC_DPCM_TRIGGER_POST},
 		MSM_LINK_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"),
@@ -7088,6 +7087,8 @@ static struct snd_soc_dai_link msm_common_misc_fe_dai_links[] = {
 		MSM_LINK_CPU("snd-soc-dummy-dai"),
 		MSM_LINK_PLATFORM("q6audio-adaptation"),
 		.no_pcm = 1,
+		/* a link without a direction is refused since 5.6 */
+		.dpcm_playback = 1,
 		.ignore_suspend = 1,
 		.ignore_pmdown_time = 1,
 		MSM_LINK_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"),
@@ -9150,6 +9151,20 @@ static void parse_cps_configuration(struct platform_device *pdev,
 	}
 }
 
+/*
+ * The device tree lists the routes for every version of the codec, so some of
+ * them name a widget that this one does not have. ASoC used to pass over those
+ * and refuses the whole card for them since 5.6, so add them from here.
+ */
+static int msm_num_of_dapm_routes;
+
+static int msm_snd_card_late_probe(struct snd_soc_card *card)
+{
+	snd_soc_dapm_add_routes(&card->dapm, card->of_dapm_routes,
+				msm_num_of_dapm_routes);
+	return 0;
+}
+
 static int msm_asoc_machine_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = NULL;
@@ -9199,6 +9214,9 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 			__func__, ret);
 		goto err;
 	}
+	msm_num_of_dapm_routes = card->num_of_dapm_routes;
+	card->num_of_dapm_routes = 0;
+	card->late_probe = msm_snd_card_late_probe;
 
 	ret = msm_populate_dai_link_component_of_node(card);
 	if (ret) {
