@@ -17,6 +17,7 @@
 #include <linux/soc/qcom/pdr.h>
 #include <linux/delay.h>
 
+void fastrpc_old_forget(struct fastrpc_channel_ctx *cctx);
 void fastrpc_channel_ctx_put(struct fastrpc_channel_ctx *cctx);
 void fastrpc_update_gctx(struct fastrpc_channel_ctx *cctx, int flag);
 void fastrpc_lowest_capacity_corecount(struct device *dev, struct fastrpc_channel_ctx *cctx);
@@ -190,6 +191,7 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
 	return 0;
 
 fdev_error:
+	fastrpc_old_forget(data);
 	if (data->fdevice)
 		misc_deregister(&data->fdevice->miscdev);
 	if (data->secure_fdevice)
@@ -209,6 +211,8 @@ static void fastrpc_rpmsg_remove(struct rpmsg_device *rpdev)
 	int i = 0;
 
 	dev_info(cctx->dev, "%s started", __func__);
+
+	fastrpc_old_forget(cctx);
 
 	/* No invocations past this point */
 	spin_lock_irqsave(&cctx->lock, flags);

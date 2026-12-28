@@ -3482,7 +3482,7 @@ static int fastrpc_device_release(struct inode *inode, struct file *file)
 	if (err == -ETIMEDOUT) {
 		pr_err("%s failed with err %d for process %s fl->tgid %d fl->tgid_frpc %d\n",
 			__func__, err, current->comm, fl->tgid, fl->tgid_frpc);
-		BUG_ON(1);
+		WARN_ON(1);
 	}
 	atomic_set(&fl->state, DSP_EXIT_COMPLETE);
 
@@ -6056,6 +6056,8 @@ static struct platform_driver fastrpc_cb_driver = {
 	},
 };
 
+#include "fastrpc_old.c"
+
 int fastrpc_device_register(struct device *dev, struct fastrpc_channel_ctx *cctx,
 				   bool is_secured, const char *domain)
 {
@@ -6078,6 +6080,7 @@ int fastrpc_device_register(struct device *dev, struct fastrpc_channel_ctx *cctx
 
 	err = misc_register(&fdev->miscdev);
 	if (!err) {
+		fastrpc_old_remember(fdev);
 		if (is_secured)
 			cctx->secure_fdevice = fdev;
 		else
@@ -6330,6 +6333,9 @@ static int fastrpc_init(void)
 		platform_driver_unregister(&fastrpc_cb_driver);
 		return ret;
 	}
+	ret = fastrpc_old_init();
+	if (ret)
+		pr_err("fastrpc: no interface for old software: %d\n", ret);
 #ifdef CONFIG_DEBUG_FS
 	debugfs_root = debugfs_create_dir("fastrpc", NULL);
 	if (IS_ERR_OR_NULL(debugfs_root)) {
@@ -6346,6 +6352,7 @@ module_init(fastrpc_init);
 
 static void fastrpc_exit(void)
 {
+	fastrpc_old_exit();
 	platform_driver_unregister(&fastrpc_cb_driver);
 	fastrpc_transport_deinit();
 #ifdef CONFIG_DEBUG_FS
