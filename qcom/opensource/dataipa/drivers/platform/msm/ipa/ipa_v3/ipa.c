@@ -8572,6 +8572,17 @@ static void ipa3_load_ipa_fw(struct work_struct *work)
 
 	IPADBG("Entry\n");
 
+	/*
+	 * Userspace and the retry timer can both ask for the firmware. A second
+	 * round finds it running, takes that for a restart of the modem and
+	 * tells the modem not to load the microcontroller, which then never
+	 * reports itself: the clock and bus votes stay for ever.
+	 */
+	if (ipa_is_ready()) {
+		IPADBG("IPA is up already\n");
+		return;
+	}
+
 	IPA_ACTIVE_CLIENTS_INC_SIMPLE();
 
 	result = ipa3_attach_to_smmu();
