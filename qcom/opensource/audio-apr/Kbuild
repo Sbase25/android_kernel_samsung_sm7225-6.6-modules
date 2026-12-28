@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Sound of phones whose audio DSP still speaks APR (Snapdragon 750G and
+# relatives): the DSP side of the 4.19 driver with the newer codec drivers.
+
+AUDIO_APR := $(src)
+
+ccflags-y += -I$(AUDIO_APR)/include -I$(AUDIO_APR)/include/uapi -I$(AUDIO_APR)/include/uapi/audio
+ccflags-y += -I$(AUDIO_APR)/asoc -I$(AUDIO_APR)/asoc/codecs -I$(AUDIO_APR)/dsp -I$(AUDIO_APR)/soc -I$(AUDIO_APR)/asoc/codecs/tas256x
+ccflags-y += -include $(AUDIO_APR)/config/a52xq.h
+
+obj-m += snd_event_dlkm.o
+snd_event_dlkm-y := soc/snd_event.o
+
+obj-m += q6_notifier_dlkm.o q6_pdr_dlkm.o
+q6_pdr_dlkm-y := dsp/audio_pdr.o
+q6_notifier_dlkm-y := dsp/audio_notifier.o dsp/audio_ssr.o
+
+obj-m += apr_dlkm.o
+apr_dlkm-y := ipc/apr.o ipc/apr_v2.o ipc/apr_tal_rpmsg.o
+
+obj-m += q6_dlkm.o
+q6_dlkm-y := $(addprefix dsp/, msm-audio-event-notify.o audio_calibration.o audio_cal_utils.o \
+	q6adm.o q6afe.o q6asm.o q6audio-v2.o q6voice.o q6core.o q6common.o rtac.o q6lsm.o \
+	adsp_err.o msm_audio_ion.o avtimer.o q6audio_adaptation.o \
+	digital-cdc-rsc-mgr.o q6_init.o)
+
+obj-m += platform_dlkm.o
+platform_dlkm-y := $(addprefix asoc/, msm-audio-effects-q6-v2.o msm-compress-q6-v2.o msm-dai-fe.o \
+	msm-dai-q6-hdmi-v2.o msm-dai-q6-v2.o msm-dai-stub-v2.o msm-lsm-client.o msm-pcm-afe-v2.o msm-pcm-component.o \
+	msm-pcm-dtmf-v2.o msm-pcm-hostless.o msm-pcm-host-voice-v2.o msm-pcm-loopback-v2.o \
+	msm-pcm-q6-noirq.o msm-pcm-q6-v2.o msm-pcm-routing-v2.o msm-pcm-voice-v2.o \
+	msm-pcm-voip-v2.o msm-transcode-loopback-q6-v2.o msm-pcm-routing-devdep.o \
+	msm-qti-pp-config.o platform_init.o)
+
+obj-m += pinctrl_lpi_dlkm.o
+pinctrl_lpi_dlkm-y := soc/pinctrl-lpi.o
+obj-m += swr_dlkm.o swr_ctrl_dlkm.o
+swr_dlkm-y := soc/regmap-swr.o soc/soundwire.o
+swr_ctrl_dlkm-y := soc/swr-mstr-ctrl.o
+
+obj-m += wcd_core_dlkm.o wcd9xxx_dlkm.o mbhc_dlkm.o stub_dlkm.o
+wcd_core_dlkm-y := $(addprefix asoc/codecs/, wcd9xxx-core-init.o msm-cdc-pinctrl.o msm-cdc-supply.o wcd-irq.o)
+wcd9xxx_dlkm-y := $(addprefix asoc/codecs/, wcd-clsh.o wcdcal-hwdep.o wcd9xxx-soc-init.o audio-ext-clk-up.o)
+mbhc_dlkm-y := asoc/codecs/wcd-mbhc-v2.o asoc/codecs/wcd-mbhc-adc.o
+stub_dlkm-y := asoc/codecs/msm_stub.o
+
+obj-m += bolero_cdc_dlkm.o va_macro_dlkm.o tx_macro_dlkm.o rx_macro_dlkm.o
+bolero_cdc_dlkm-y := $(addprefix asoc/codecs/bolero/, bolero-cdc.o bolero-cdc-utils.o bolero-cdc-regmap.o bolero-cdc-tables.o bolero-clk-rsc.o)
+va_macro_dlkm-y := asoc/codecs/bolero/va-macro.o
+tx_macro_dlkm-y := asoc/codecs/bolero/tx-macro.o
+rx_macro_dlkm-y := asoc/codecs/bolero/rx-macro.o
+
+obj-m += wcd937x_dlkm.o wcd937x_slave_dlkm.o wcd938x_dlkm.o wcd938x_slave_dlkm.o
+wcd937x_dlkm-y := $(addprefix asoc/codecs/wcd937x/, wcd937x.o wcd937x-regmap.o wcd937x-tables.o wcd937x-mbhc.o)
+wcd937x_slave_dlkm-y := asoc/codecs/wcd937x/wcd937x_slave.o
+wcd938x_dlkm-y := $(addprefix asoc/codecs/wcd938x/, wcd938x.o wcd938x-regmap.o wcd938x-tables.o wcd938x-mbhc.o)
+wcd938x_slave_dlkm-y := asoc/codecs/wcd938x/wcd938x-slave.o
+
+# speaker amplifiers of Texas Instruments and the files Samsung reads them by
+obj-m += sec_audio_dlkm.o tas256x_dlkm.o
+sec_audio_dlkm-y := asoc/sec_audio_sysfs.o
+tas256x_dlkm-y := $(addprefix asoc/codecs/tas256x/, os_layer/src/tas256x-codec.o os_layer/src/tas256x-regmap.o \
+	physical_layer/src/tas256x.o logical_layer/src/tas256x-logic.o algo/src/tas25xx-algo-common.o \
+	algo/src/tas25xx-calib.o algo/src/tas25xx-algo-intf.o algo/src/tas25xx-calib-validation.o \
+	algo/platform/qcom/tas25xx-algo-qdsp-intf.o misc/tas256x-misc.o bigdata_tas_sysfs_cb.o)
+
+obj-m += machine_dlkm.o
+machine_dlkm-y := asoc/kona.o asoc/sec_wcd_sysfs_cb.o
