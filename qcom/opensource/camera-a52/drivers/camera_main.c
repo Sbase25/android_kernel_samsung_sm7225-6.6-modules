@@ -38,6 +38,7 @@ int __init cam66_i_cam_actuator_driver_init(void);
 int __init cam66_i_cam_sensor_driver_init(void);
 int __init cam66_i_cam_eeprom_driver_init(void);
 int __init cam66_i_cam_ois_driver_init(void);
+int __init cam66_i_cam66_fled_init(void);
 int __init cam66_i_cam_flash_init_module(void);
 int __init cam66_i_cam_a5_init_module(void);
 int __init cam66_i_cam_ipe_init_module(void);
@@ -73,6 +74,7 @@ void cam66_e_cam_actuator_driver_exit(void);
 void cam66_e_cam_sensor_driver_exit(void);
 void cam66_e_cam_eeprom_driver_exit(void);
 void cam66_e_cam_ois_driver_exit(void);
+void cam66_e_cam66_fled_exit(void);
 void cam66_e_cam_flash_exit_module(void);
 void cam66_e_cam_a5_exit_module(void);
 void cam66_e_cam_ipe_exit_module(void);
@@ -112,6 +114,7 @@ static const struct {
 	{ cam66_i_cam_sensor_driver_init, cam66_e_cam_sensor_driver_exit },
 	{ cam66_i_cam_eeprom_driver_init, cam66_e_cam_eeprom_driver_exit },
 	{ cam66_i_cam_ois_driver_init, cam66_e_cam_ois_driver_exit },
+	{ cam66_i_cam66_fled_init, cam66_e_cam66_fled_exit },
 	{ cam66_i_cam_flash_init_module, cam66_e_cam_flash_exit_module },
 	{ cam66_i_cam_a5_init_module, cam66_e_cam_a5_exit_module },
 	{ cam66_i_cam_ipe_init_module, cam66_e_cam_ipe_exit_module },
