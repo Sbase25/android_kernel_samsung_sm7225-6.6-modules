@@ -592,6 +592,7 @@ static int ipa3_qmi_send_req_wait(struct qmi_handle *client_handle,
 
 static int ipa3_qmi_init_modem_send_sync_msg(void)
 {
+	bool old_modem;
 	struct ipa_init_modem_driver_req_msg_v01 req;
 	struct ipa_init_modem_driver_resp_msg_v01 resp;
 	struct ipa_msg_desc req_desc, resp_desc;
@@ -700,7 +701,13 @@ static int ipa3_qmi_init_modem_send_sync_msg(void)
 	req.hw_drop_stats_table_size_valid = true;
 	req.hw_drop_stats_table_size = IPA_MEM_PART(stats_drop_size);
 
-	if (ipa3_ctx->platform_type != IPA_PLAT_TYPE_APQ) {
+	/*
+	 * The modem of the phones with IPA v4.7 stops with an assertion when it
+	 * is told about statistics it was not made for.
+	 */
+	old_modem = ipa3_ctx->ipa_hw_type == IPA_HW_v4_7;
+
+	if (ipa3_ctx->platform_type != IPA_PLAT_TYPE_APQ && !old_modem) {
 		req.per_stats_smem_info_valid = true;
 		req.per_stats_smem_info.size = IPA_PER_STATS_SMEM_SIZE;
 		req.per_stats_smem_info.block_start_addr = ipa3_ctx->per_stats_smem_pa;
@@ -714,14 +721,14 @@ static int ipa3_qmi_init_modem_send_sync_msg(void)
 		req.is_ssr_bootup = 1;
 	}
 
-	req.hw_fiter_stats_info_valid = true;
+	req.hw_fiter_stats_info_valid = !old_modem;
 	req.hw_filter_stats_info.hw_filter_stats_start_addr =
 		IPA_MEM_PART(stats_fnr_ofst);
 	req.hw_filter_stats_info.hw_filter_stats_size = IPA_Q6_FNR_STATS_SIZE;
 	req.hw_filter_stats_info.hw_filter_stats_start_index = IPA_Q6_FNR_START_IDX;
 	req.hw_filter_stats_info.hw_filter_stats_end_index = IPA_Q6_FNR_END_IDX;
 
-	req.smem_info_valid = true;
+	req.smem_info_valid = !old_modem;
 	req.smem_info.size = ipa3_ctx->ipa_smem_size;
 
 	IPAWANDBG("hw_flt stats: hw_filter_start_address = %u", req.hw_filter_stats_info.hw_filter_stats_start_addr);
