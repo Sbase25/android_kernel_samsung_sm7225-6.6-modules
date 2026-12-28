@@ -459,6 +459,48 @@ struct qseecom_listener_handle {
 
 static struct qseecom_control qseecom;
 
+/*
+ * Firmware from before the shared memory bridge takes any memory of Linux. There
+ * is no pool to take it from then, so allocate it here, not cached.
+ */
+static int qsee_shm_alloc(size_t size, struct qtee_shm *shm)
+{
+	dma_addr_t dma;
+
+	if (qtee_shmbridge_is_enabled())
+		return qtee_shmbridge_allocate_shm(size, shm);
+
+	if (!qseecom.dev)
+		return -ENODEV;
+
+	shm->size = PAGE_ALIGN(size);
+	shm->vaddr = dma_alloc_coherent(qseecom.dev, shm->size, &dma,
+					GFP_KERNEL);
+	if (!shm->vaddr)
+		return -ENOMEM;
+	shm->paddr = dma;
+	return 0;
+}
+
+static void qsee_shm_free(struct qtee_shm *shm)
+{
+	if (qtee_shmbridge_is_enabled()) {
+		qtee_shmbridge_free_shm(shm);
+		return;
+	}
+	if (!shm || !shm->vaddr)
+		return;
+	dma_free_coherent(qseecom.dev, shm->size, shm->vaddr, shm->paddr);
+	shm->vaddr = NULL;
+}
+
+static void qsee_shm_flush(struct qtee_shm *shm)
+{
+	if (qtee_shmbridge_is_enabled())
+		qtee_shmbridge_flush_shm_buf(shm);
+}
+
+
 struct qseecom_dev_handle {
 	enum qseecom_client_handle_type type;
 	union {
@@ -613,7 +655,7 @@ static char *__qseecom_alloc_tzbuf(uint32_t size,
 				phys_addr_t *pa, struct qtee_shm *shm)
 {
 	char *tzbuf = NULL;
-	int ret = qtee_shmbridge_allocate_shm(size, shm);
+	int ret = qsee_shm_alloc(size, shm);
 
 	if (ret)
 		return NULL;
@@ -625,7 +667,7 @@ static char *__qseecom_alloc_tzbuf(uint32_t size,
 
 static void __qseecom_free_tzbuf(struct qtee_shm *shm)
 {
-	qtee_shmbridge_free_shm(shm);
+	qsee_shm_free(shm);
 }
 
 static void qseecom_dma_buf_map_init_vaddr_wrapper(void *vaddr,
@@ -741,7 +783,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			memset(tzbuf, 0, tzbuflen);
 			memcpy(tzbuf, p_hash_req->digest,
 				SHA256_DIGEST_LENGTH);
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_ES_SAVE_PARTITION_HASH_ID;
 			desc.arginfo = TZ_ES_SAVE_PARTITION_HASH_ID_PARAM_ID;
 			desc.args[0] = p_hash_req->partition_id;
@@ -804,7 +846,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			req = (struct qseecom_check_app_ireq *)req_buf;
 			pr_debug("Lookup app_name = %s\n", req->app_name);
 			strscpy(tzbuf, req->app_name, sizeof(req->app_name));
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_OS_APP_LOOKUP_ID;
 			desc.arginfo = TZ_OS_APP_LOOKUP_ID_PARAM_ID;
 			desc.args[0] = pa;
@@ -1095,7 +1137,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			memcpy(tzbuf, req_buf + sizeof(uint32_t),
 				(sizeof(struct qseecom_key_generate_ireq) -
 				sizeof(uint32_t)));
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_OS_KS_GEN_KEY_ID;
 			desc.arginfo = TZ_OS_KS_GEN_KEY_ID_PARAM_ID;
 			desc.args[0] = pa;
@@ -1117,7 +1159,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			memcpy(tzbuf, req_buf + sizeof(uint32_t),
 				(sizeof(struct qseecom_key_delete_ireq) -
 				sizeof(uint32_t)));
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_OS_KS_DEL_KEY_ID;
 			desc.arginfo = TZ_OS_KS_DEL_KEY_ID_PARAM_ID;
 			desc.args[0] = pa;
@@ -1139,7 +1181,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			memcpy(tzbuf, req_buf + sizeof(uint32_t),
 				(sizeof(struct qseecom_key_select_ireq) -
 				sizeof(uint32_t)));
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_OS_KS_SET_PIPE_KEY_ID;
 			desc.arginfo = TZ_OS_KS_SET_PIPE_KEY_ID_PARAM_ID;
 			desc.args[0] = pa;
@@ -1161,7 +1203,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			memcpy(tzbuf, req_buf + sizeof(uint32_t), (sizeof
 				(struct qseecom_key_userinfo_update_ireq) -
 				sizeof(uint32_t)));
-			qtee_shmbridge_flush_shm_buf(&shm);
+			qsee_shm_flush(&shm);
 			smc_id = TZ_OS_KS_UPDATE_KEY_ID;
 			desc.arginfo = TZ_OS_KS_UPDATE_KEY_ID_PARAM_ID;
 			desc.args[0] = pa;
@@ -2370,7 +2412,7 @@ err_resp:
 					(uint32_t)virt_to_phys(table);
 				send_data_rsp.sglistinfo_len =
 					SGLISTINFO_TABLE_SIZE;
-				qtee_shmbridge_flush_shm_buf(
+				qsee_shm_flush(
 						&ptr_svc->sglistinfo_shm);
 			}
 			cmd_buf = (void *)&send_data_rsp;
@@ -2383,7 +2425,7 @@ err_resp:
 					virt_to_phys(table);
 				send_data_rsp_64bit.sglistinfo_len =
 					SGLISTINFO_TABLE_SIZE;
-				qtee_shmbridge_flush_shm_buf(
+				qsee_shm_flush(
 						&ptr_svc->sglistinfo_shm);
 			}
 			cmd_buf = (void *)&send_data_rsp_64bit;
@@ -2695,7 +2737,7 @@ err_resp:
 					(uint32_t)virt_to_phys(table);
 				send_data_rsp.sglistinfo_len =
 						SGLISTINFO_TABLE_SIZE;
-				qtee_shmbridge_flush_shm_buf(
+				qsee_shm_flush(
 						&ptr_svc->sglistinfo_shm);
 			}
 			cmd_buf = (void *)&send_data_rsp;
@@ -2708,7 +2750,7 @@ err_resp:
 					virt_to_phys(table);
 				send_data_rsp_64bit.sglistinfo_len =
 					SGLISTINFO_TABLE_SIZE;
-				qtee_shmbridge_flush_shm_buf(
+				qsee_shm_flush(
 						&ptr_svc->sglistinfo_shm);
 			}
 			cmd_buf = (void *)&send_data_rsp_64bit;
@@ -3927,7 +3969,7 @@ static int __qseecom_send_cmd(struct qseecom_dev_handle *data,
 		send_data_req.sglistinfo_ptr =
 				(uint32_t)data->sglistinfo_shm.paddr;
 		send_data_req.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 		cmd_buf = (void *)&send_data_req;
 		cmd_len = sizeof(struct qseecom_client_send_data_ireq);
 	} else {
@@ -3965,7 +4007,7 @@ static int __qseecom_send_cmd(struct qseecom_dev_handle *data,
 		send_data_req_64bit.sglistinfo_ptr =
 				(uint64_t)data->sglistinfo_shm.paddr;
 		send_data_req_64bit.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 		cmd_buf = (void *)&send_data_req_64bit;
 		cmd_len = sizeof(struct qseecom_client_send_data_64bit_ireq);
 	}
@@ -7134,7 +7176,7 @@ static int qseecom_mdtp_cipher_dip(void __user *argp)
 			break;
 		}
 
-		qtee_shmbridge_flush_shm_buf(&shmin);
+		qsee_shm_flush(&shmin);
 
 		/* Prepare the output buffer in kernel space */
 		tzbuflenout = PAGE_ALIGN(req.out_buf_size);
@@ -7145,7 +7187,7 @@ static int qseecom_mdtp_cipher_dip(void __user *argp)
 			break;
 		}
 
-		qtee_shmbridge_flush_shm_buf(&shmout);
+		qsee_shm_flush(&shmout);
 
 		/* Send the command to TZ */
 		desc.arginfo = TZ_MDTP_CIPHER_DIP_ID_PARAM_ID;
@@ -7170,7 +7212,7 @@ static int qseecom_mdtp_cipher_dip(void __user *argp)
 		}
 
 		/* Copy the output buffer from kernel space to userspace */
-		qtee_shmbridge_flush_shm_buf(&shmout);
+		qsee_shm_flush(&shmout);
 		K_COPY_TO_USER(ret, (void __user *)req.out_buf, tzbufout, req.out_buf_size);
 		if (ret) {
 			pr_err("copy_to_user failed, ret=%d\n", ret);
@@ -7506,7 +7548,7 @@ static int __qseecom_qteec_issue_cmd(struct qseecom_dev_handle *data,
 		ireq.resp_len = req->resp_len;
 		ireq.sglistinfo_ptr = (uint32_t)virt_to_phys(table);
 		ireq.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 		cmd_buf = (void *)&ireq;
 		cmd_len = sizeof(struct qseecom_qteec_ireq);
 	} else {
@@ -7531,7 +7573,7 @@ static int __qseecom_qteec_issue_cmd(struct qseecom_dev_handle *data,
 		}
 		ireq_64bit.sglistinfo_ptr = (uint64_t)virt_to_phys(table);
 		ireq_64bit.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 		cmd_buf = (void *)&ireq_64bit;
 		cmd_len = sizeof(struct qseecom_qteec_64bit_ireq);
 	}
@@ -7711,7 +7753,7 @@ static int qseecom_qteec_invoke_modfd_cmd(struct qseecom_dev_handle *data,
 		cmd_len = sizeof(struct qseecom_qteec_ireq);
 		ireq.sglistinfo_ptr = (uint32_t)virt_to_phys(table);
 		ireq.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 	} else {
 		ireq_64bit.app_id = data->client.app_id;
 		ireq_64bit.req_ptr = (uint64_t)__qseecom_uvirt_to_kphys(data,
@@ -7724,7 +7766,7 @@ static int qseecom_qteec_invoke_modfd_cmd(struct qseecom_dev_handle *data,
 		cmd_len = sizeof(struct qseecom_qteec_64bit_ireq);
 		ireq_64bit.sglistinfo_ptr = (uint64_t)virt_to_phys(table);
 		ireq_64bit.sglistinfo_len = SGLISTINFO_TABLE_SIZE;
-		qtee_shmbridge_flush_shm_buf(&data->sglistinfo_shm);
+		qsee_shm_flush(&data->sglistinfo_shm);
 	}
 	reqd_len_sb_in = req.req_len + req.resp_len;
 	if (qseecom.whitelist_support)
@@ -8125,6 +8167,46 @@ long qseecom_ioctl(struct file *file,
 		atomic_dec(&data->ioctl_count);
 		break;
 	}
+	/* Not used by new software, but asked for by that of older phones. */
+	case QSEECOM_IOCTL_PERF_ENABLE_REQ:
+	case QSEECOM_IOCTL_PERF_DISABLE_REQ: {
+		bool enable = cmd == QSEECOM_IOCTL_PERF_ENABLE_REQ;
+
+		mutex_lock(&app_access_lock);
+		if ((data->type != QSEECOM_CLIENT_APP &&
+		     data->type != (enable ? QSEECOM_GENERIC : QSEECOM_SECURE_SERVICE)) ||
+		    (data->type == QSEECOM_CLIENT_APP && !data->client.app_id)) {
+			pr_err("perf req: invalid handle (%d) appid(%d)\n",
+			       data->type, data->client.app_id);
+			mutex_unlock(&app_access_lock);
+			ret = -EINVAL;
+			break;
+		}
+		atomic_inc(&data->ioctl_count);
+		if (qseecom.support_bus_scaling) {
+			mutex_lock(&qsee_bw_mutex);
+			if (enable)
+				__qseecom_register_bus_bandwidth_needs(data, HIGH);
+			else
+				qseecom_unregister_bus_bandwidth_needs(data);
+			mutex_unlock(&qsee_bw_mutex);
+		} else if (enable) {
+			ret = qseecom_perf_enable(data);
+			if (ret)
+				pr_err("Fail to vote for clocks %d\n", ret);
+		} else {
+			qsee_disable_clock_vote(data, CLK_DFAB);
+			qsee_disable_clock_vote(data, CLK_SFPB);
+		}
+		atomic_dec(&data->ioctl_count);
+		mutex_unlock(&app_access_lock);
+		break;
+	}
+	case QSEECOM_IOCTL_SET_BUS_SCALING_REQ:
+		/* The clock of the crypto engine belongs to the secure world. */
+		if (!qseecom.no_clock_support)
+			ret = -EOPNOTSUPP;
+		break;
 	case QSEECOM_IOCTL_LOAD_EXTERNAL_ELF_REQ: {
 		mutex_lock(&app_access_lock);
 		if (data->type != QSEECOM_GENERIC) {
