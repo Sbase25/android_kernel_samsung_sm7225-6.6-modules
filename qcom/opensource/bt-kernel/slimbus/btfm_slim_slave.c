@@ -43,8 +43,14 @@ int btfm_slim_slave_hw_init(struct btfmslim *btfmslim)
 	/* Get SB_SLAVE_HW_REV_MSB value*/
 	reg = SLAVE_SB_SLAVE_HW_REV_MSB;
 	ret = btfm_slim_read(btfmslim, reg, IFD);
-	if (ret < 0)
+	if (ret < 0) {
+		/*
+		 * A chip without a connection is asleep and does not answer.
+		 * The revision is only for the log, the ports work anyway.
+		 */
 		BTFMSLIM_ERR("failed to read (%d) reg 0x%x", ret, reg);
+		return 0;
+	}
 
 	BTFMSLIM_DBG("Major Rev: 0x%x, Minor Rev: 0x%x",
 		(ret & 0xF0) >> 4, (ret & 0x0F));
@@ -54,11 +60,10 @@ int btfm_slim_slave_hw_init(struct btfmslim *btfmslim)
 	ret = btfm_slim_read(btfmslim, reg, IFD);
 	if (ret < 0)
 		BTFMSLIM_ERR("failed to read (%d) reg 0x%x", ret, reg);
-	else {
+	else
 		BTFMSLIM_INFO("read (%d) reg 0x%x", ret, reg);
-		ret = 0;
-	}
-	return ret;
+
+	return 0;
 }
 
 static inline int is_fm_port(uint8_t port_num)
