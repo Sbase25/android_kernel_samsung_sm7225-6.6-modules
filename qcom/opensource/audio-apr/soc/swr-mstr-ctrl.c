@@ -810,7 +810,8 @@ static int swrm_get_port_config(struct swr_mstr_ctrl *swrm)
 	struct port_params *params;
 	u32 usecase = 0;
 
-	if (swrm->master_id == MASTER_ID_TX || swrm->master_id == MASTER_ID_BT)
+	if ((swrm->master_id == MASTER_ID_TX && swrm->dev_port_params) ||
+	    swrm->master_id == MASTER_ID_BT)
 		return 0;
 	/* TODO - Send usecase information to avoid checking for master_id */
 	if (swrm->mport_cfg[SWRM_DSD_PARAMS_PORT].port_en &&
@@ -1587,7 +1588,7 @@ static void swrm_get_device_frame_shape(struct swr_mstr_ctrl *swrm,
 	u32 uc = SWR_UC0;
 	u32 port_id_offset = 0;
 
-	if (swrm->master_id == MASTER_ID_TX) {
+	if (swrm->master_id == MASTER_ID_TX && swrm->dev_port_params) {
 		uc = swrm_get_uc(swrm->bus_clk);
 		port_id_offset = (port_req->dev_num - 1) *
 					SWR_MAX_DEV_PORT_NUM +
@@ -3017,6 +3018,7 @@ static int swrm_init_port_params(struct swr_master *mstr, u32 dev_num,
 			swrm->pp[i][port_id_offset].lane_ctrl = uc_arr[i].pp[j].lane_ctrl;
 		}
 	}
+	swrm->dev_port_params = true;
 	return 0;
 }
 

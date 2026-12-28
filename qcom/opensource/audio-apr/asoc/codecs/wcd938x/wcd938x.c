@@ -4407,8 +4407,9 @@ static int wcd938x_bind(struct device *dev)
 		ret = -ENODEV;
 		goto err;
 	}
-	swr_init_port_params(wcd938x->tx_swr_dev, SWR_NUM_PORTS,
-			     wcd938x->swr_tx_port_params);
+	if (of_property_present(dev->of_node, "qcom,swr-tx-port-params"))
+		swr_init_port_params(wcd938x->tx_swr_dev, SWR_NUM_PORTS,
+				     wcd938x->swr_tx_port_params);
 
 	wcd938x->regmap = devm_regmap_init_swr(wcd938x->tx_swr_dev,
 					       &wcd938x_regmap_config);
@@ -4611,11 +4612,14 @@ static int wcd938x_probe(struct platform_device *pdev)
 		dev_err(dev, "Failed to read port mapping\n");
 		goto err;
 	}
-	ret = wcd938x_parse_port_params(dev, "qcom,swr-tx-port-params",
-					CODEC_TX);
-	if (ret) {
-		dev_err(dev, "Failed to read port params\n");
-		goto err;
+	/* without them the controller uses the port table of the sound card */
+	if (of_property_present(dev->of_node, "qcom,swr-tx-port-params")) {
+		ret = wcd938x_parse_port_params(dev, "qcom,swr-tx-port-params",
+						CODEC_TX);
+		if (ret) {
+			dev_err(dev, "Failed to read port params\n");
+			goto err;
+		}
 	}
 
 	mutex_init(&wcd938x->wakeup_lock);
