@@ -273,9 +273,13 @@ int apr_set_q6_state(enum apr_subsys_state state)
 }
 EXPORT_SYMBOL(apr_set_q6_state);
 
+static atomic_t apr_adsp_running;
+
 static void apr_ssr_disable(struct device *dev, void *data)
 {
-	apr_set_q6_state(APR_SUBSYS_DOWN);
+	/* a sound card that goes away says nothing about the DSP */
+	if (!atomic_read(&apr_adsp_running))
+		apr_set_q6_state(APR_SUBSYS_DOWN);
 }
 
 static const struct snd_event_ops apr_ssr_ops = {
@@ -285,6 +289,7 @@ static const struct snd_event_ops apr_ssr_ops = {
 static void apr_adsp_down(unsigned long opcode)
 {
 	pr_info("%s: Q6 is Down\n", __func__);
+	atomic_set(&apr_adsp_running, 0);
 	snd_event_notify(apr_priv->dev, SND_EVENT_DOWN);
 	apr_set_q6_state(APR_SUBSYS_DOWN);
 	dispatch_event(opcode, APR_DEST_QDSP6);
@@ -304,6 +309,7 @@ static void apr_add_child_devices(struct work_struct *work)
 static void apr_adsp_up(void)
 {
 	pr_info("%s: Q6 is Up\n", __func__);
+	atomic_set(&apr_adsp_running, 1);
 	apr_set_q6_state(APR_SUBSYS_LOADED);
 
 	spin_lock(&apr_priv->apr_lock);

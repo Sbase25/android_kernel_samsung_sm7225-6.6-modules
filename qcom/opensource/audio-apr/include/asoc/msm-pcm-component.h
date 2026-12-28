@@ -68,8 +68,6 @@ struct msm_pcm_component {
 	const struct msm_compr_ops *compr_ops;
 	int (*pcm_new)(struct snd_soc_pcm_runtime *rtd);
 	void (*pcm_free)(struct snd_pcm *pcm);
-	snd_pcm_sframes_t (*delay_blk)(struct snd_pcm_substream *substream,
-				       struct snd_soc_dai *dai);
 
 	struct snd_compress_ops cops;	/* filled in on registering */
 };

@@ -25,7 +25,14 @@ static int msm_c_open(struct snd_soc_component *component,
 static int msm_c_close(struct snd_soc_component *component,
 		       struct snd_pcm_substream *substream)
 {
-	return to_msm(component)->ops->close(substream);
+	int ret = to_msm(component)->ops->close(substream);
+
+	/*
+	 * The drivers let dma_buffer point to a buffer of their own, and that is
+	 * gone now. ALSA would free it once more together with the sound card.
+	 */
+	memset(&substream->dma_buffer, 0, sizeof(substream->dma_buffer));
+	return ret;
 }
 
 static int msm_c_ioctl(struct snd_soc_component *component,
@@ -98,14 +105,6 @@ static int msm_c_mmap(struct snd_soc_component *component,
 		      struct vm_area_struct *vma)
 {
 	return to_msm(component)->ops->mmap(substream, vma);
-}
-
-static snd_pcm_sframes_t msm_c_delay(struct snd_soc_component *component,
-				     struct snd_pcm_substream *substream)
-{
-	struct snd_soc_pcm_runtime *rtd = asoc_substream_to_rtd(substream);
-
-	return to_msm(component)->delay_blk(substream, asoc_rtd_to_codec(rtd, 0));
 }
 
 static int msm_c_construct(struct snd_soc_component *component,
@@ -268,8 +267,6 @@ int msm_pcm_register_component(struct device *dev, struct msm_pcm_component *com
 		SET_OP(cops, comp->compr_ops, get_codec_caps, msm_co_get_codec_caps);
 		drv->compress_ops = cops;
 	}
-	if (comp->delay_blk)
-		drv->delay = msm_c_delay;
 	if (comp->pcm_new)
 		drv->pcm_construct = msm_c_construct;
 	if (comp->pcm_free)

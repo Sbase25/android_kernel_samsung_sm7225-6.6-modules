@@ -9158,10 +9158,26 @@ static void parse_cps_configuration(struct platform_device *pdev,
  */
 static int msm_num_of_dapm_routes;
 
+/*
+ * The device tree names the outputs of the codec one by one, ADC1_OUTPUT to
+ * ADC4_OUTPUT. This codec driver has a single one for all of them, the mixers
+ * in front of it tell which microphone is meant.
+ */
 static int msm_snd_card_late_probe(struct snd_soc_card *card)
 {
-	snd_soc_dapm_add_routes(&card->dapm, card->of_dapm_routes,
-				msm_num_of_dapm_routes);
+	const struct snd_soc_dapm_route *route;
+	struct snd_soc_dapm_route r;
+	int i;
+
+	for (i = 0; i < msm_num_of_dapm_routes; i++) {
+		route = &card->of_dapm_routes[i];
+		r = *route;
+		if (r.source && !strncmp(r.source, "ADC", 3) &&
+		    strstr(r.source, "_OUTPUT"))
+			r.source = "WCD_TX_OUTPUT";
+		snd_soc_dapm_add_routes(&card->dapm, &r, 1);
+	}
+
 	return 0;
 }
 

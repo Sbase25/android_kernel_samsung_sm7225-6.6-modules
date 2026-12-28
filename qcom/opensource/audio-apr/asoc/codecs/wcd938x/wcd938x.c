@@ -524,7 +524,8 @@ static int wcd938x_tx_connect_port(struct snd_soc_component *component,
 		ch_rate = clk_rate;
 
 	slave_ch_idx = wcd938x_slave_get_slave_ch_val(slv_port_type);
-	if (slave_ch_idx != -EINVAL)
+	/* without a choice of user space the one of the device tree stays */
+	if (slave_ch_idx != -EINVAL && wcd938x->tx_master_ch_map[slave_ch_idx])
 		ch_type = wcd938x->tx_master_ch_map[slave_ch_idx];
 
 	dev_dbg(component->dev, "%s slv_ch_idx: %d, mstr_ch_type: %d\n",
@@ -3669,7 +3670,7 @@ static const struct snd_soc_dapm_route wcd938x_audio_map[] = {
 	{"ADC1_MIXER", "Switch", "ADC1 REQ"},
 	{"ADC1 REQ", NULL, "ADC1"},
 	{"ADC1", NULL, "AMIC1_MIXER"},
-	{"AMIC1_MIXER", "Switch", "AMIC1"},
+	{"AMIC1_MIXER", NULL, "AMIC1"},
 	{"AMIC1_MIXER", NULL, "VA_AMIC1_MIXER"},
 	{"VA_AMIC1_MIXER", "Switch", "VA AMIC1"},
 
@@ -3680,11 +3681,11 @@ static const struct snd_soc_dapm_route wcd938x_audio_map[] = {
 	{"HDR12 MUX", "NO_HDR12", "ADC2 MUX"},
 	{"HDR12 MUX", "HDR12", "AMIC1_MIXER"},
 	{"ADC2 MUX", "INP3", "AMIC3_MIXER"},
-	{"AMIC3_MIXER", "Switch", "AMIC3"},
+	{"AMIC3_MIXER", NULL, "AMIC3"},
 	{"AMIC3_MIXER", NULL, "VA_AMIC3_MIXER"},
 	{"VA_AMIC3_MIXER", "Switch", "VA AMIC3"},
 	{"ADC2 MUX", "INP2", "AMIC2_MIXER"},
-	{"AMIC2_MIXER", "Switch", "AMIC2"},
+	{"AMIC2_MIXER", NULL, "AMIC2"},
 	{"AMIC2_MIXER", NULL, "VA_AMIC2_MIXER"},
 	{"VA_AMIC2_MIXER", "Switch", "VA AMIC2"},
 
@@ -3695,11 +3696,11 @@ static const struct snd_soc_dapm_route wcd938x_audio_map[] = {
 	{"HDR34 MUX", "NO_HDR34", "ADC3 MUX"},
 	{"HDR34 MUX", "HDR34", "AMIC5_MIXER"},
 	{"ADC3 MUX", "INP4", "AMIC4_MIXER"},
-	{"AMIC4_MIXER", "Switch", "AMIC4"},
+	{"AMIC4_MIXER", NULL, "AMIC4"},
 	{"AMIC4_MIXER", NULL, "VA_AMIC4_MIXER"},
 	{"VA_AMIC4_MIXER", "Switch", "VA AMIC4"},
 	{"ADC3 MUX", "INP6", "AMIC6_MIXER"},
-	{"AMIC6_MIXER", "Switch", "AMIC6"},
+	{"AMIC6_MIXER", NULL, "AMIC6"},
 	{"AMIC6_MIXER", NULL, "VA_AMIC6_MIXER"},
 	{"VA_AMIC6_MIXER", "Switch", "VA AMIC6"},
 
@@ -3708,11 +3709,11 @@ static const struct snd_soc_dapm_route wcd938x_audio_map[] = {
 	{"ADC4 REQ", NULL, "ADC4"},
 	{"ADC4", NULL, "ADC4 MUX"},
 	{"ADC4 MUX", "INP5", "AMIC5_MIXER"},
-	{"AMIC5_MIXER", "Switch", "AMIC5"},
+	{"AMIC5_MIXER", NULL, "AMIC5"},
 	{"AMIC5_MIXER", NULL, "VA_AMIC5_MIXER"},
 	{"VA_AMIC5_MIXER", "Switch", "VA AMIC5"},
 	{"ADC4 MUX", "INP7", "AMIC7_MIXER"},
-	{"AMIC7_MIXER", "Switch", "AMIC7"},
+	{"AMIC7_MIXER", NULL, "AMIC7"},
 	{"AMIC7_MIXER", NULL, "VA_AMIC7_MIXER"},
 	{"VA_AMIC7_MIXER", "Switch", "VA AMIC7"},
 
