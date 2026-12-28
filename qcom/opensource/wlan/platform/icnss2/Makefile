@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
-include $(WLAN_PLATFORM_ROOT)/icnss2/sun_gki_defconfig
+include $(WLAN_PLATFORM_ROOT)/icnss2/a52_defconfig
 
 ccflags-y += -Wmissing-prototypes
 
@@ -18,4 +18,3 @@ icnss2-y += debug.o
 icnss2-y += power.o
 icnss2-y += genl.o
 icnss2-$(CONFIG_ICNSS2_QMI) += qmi.o
-icnss2-y += oplus_wifi.o

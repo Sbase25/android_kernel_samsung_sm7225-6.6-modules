@@ -48,10 +48,10 @@ endif
 
 WLAN_PLATFORM_ROOT := $(WLAN_ROOT)/../platform
 include \
-	$(WLAN_PLATFORM_ROOT)/cnss2/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_genl/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_prealloc/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_utils/sun_gki_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss2/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_genl/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_prealloc/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_utils/a52_defconfig \
 
 include $(WLAN_ROOT)/configs/$(CONFIG_QCA_CLD_WLAN_PROFILE)_defconfig
 
@@ -5302,3 +5302,4 @@ OBJS_DIRS += $(dir $(OBJS)) \
 CLEAN_DIRS := $(addsuffix *.o,$(sort $(OBJS_DIRS))) \
 	      $(addsuffix .*.o.cmd,$(sort $(OBJS_DIRS)))
 clean-files := $(CLEAN_DIRS)
+ccflags-y += -Wno-error=implicit-enum-enum-cast -Wno-error=format

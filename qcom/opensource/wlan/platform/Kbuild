@@ -1,9 +1,9 @@
 include \
-	$(WLAN_PLATFORM_ROOT)/cnss2/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_genl/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_prealloc/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/cnss_utils/sun_gki_defconfig \
-	$(WLAN_PLATFORM_ROOT)/icnss2/sun_gki_defconfig
+	$(WLAN_PLATFORM_ROOT)/cnss2/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_genl/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_prealloc/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/cnss_utils/a52_defconfig \
+	$(WLAN_PLATFORM_ROOT)/icnss2/a52_defconfig
 
 
 ifeq ($(CONFIG_CNSS_OUT_OF_TREE),y)
@@ -128,13 +128,7 @@ ifeq ($(CONFIG_CNSS_SHUTDOWN_CALLBACK),y)
 KBUILD_CPPFLAGS += -DCONFIG_CNSS_SHUTDOWN_CALLBACK
 endif
 
-#ifdef OPLUS_FEATURE_WIFI_BDF
-KBUILD_CPPFLAGS += -DOPLUS_FEATURE_WIFI_BDF
-#endif /* OPLUS_FEATURE_WIFI_BDF */
 
-#ifdef OPLUS_FEATURE_WIFI_MAC
-KBUILD_CPPFLAGS += -DOPLUS_FEATURE_WIFI_MAC
-#endif /* OPLUS_FEATURE_WIFI_MAC */
 
 obj-$(CONFIG_CNSS2) += cnss2/
 obj-$(CONFIG_ICNSS2) += icnss2/

@@ -1228,7 +1228,8 @@ int wlan_logging_sock_init_svc(void)
 	spin_lock_init(&gwlan_logging.spin_lock);
 	spin_lock_init(&gwlan_logging.pkt_stats_lock);
 
-	gwlan_logging.console_log_levels = 0;
+	gwlan_logging.console_log_levels = BIT(QDF_TRACE_LEVEL_FATAL) |
+					   BIT(QDF_TRACE_LEVEL_ERROR);
 	gwlan_logging.num_buf = MAX_LOGMSG_COUNT;
 	gwlan_logging.buffer_length = MAX_LOGMSG_LENGTH;
 
