@@ -11753,6 +11753,12 @@ int ipa3_plat_drv_probe(struct platform_device *pdev_p)
 		result = of_property_read_u32(pdev_p->dev.of_node,
 			"qcom,ipa-hw-ver", &ipa3_ctx->ipa_hw_type);
 		if ((result) || (ipa3_ctx->ipa_hw_type == IPA_HW_None)) {
+			/*
+			 * The context banks are nodes of their own and may be
+			 * probed before the IPA itself: let them wait for it.
+			 */
+			if (!of_device_is_compatible(dev->of_node, "qcom,ipa"))
+				return -EPROBE_DEFER;
 			pr_err("ipa: get resource failed for ipa-hw-ver!\n");
 			return -ENODEV;
 		}
