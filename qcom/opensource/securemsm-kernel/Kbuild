@@ -24,6 +24,8 @@ ifeq ($(CONFIG_ARCH_QTI_VM), y)
     endif
 endif
 
+# the camera driver starts its secure application through this driver
+ccflags-y += $(if $(CONFIG_QSEECOM),-DCONFIG_QSEECOM_MODULE)
 obj-$(CONFIG_QSEECOM) += qseecom_dlkm.o
 qseecom_dlkm-objs := qseecom/qseecom.o
 qseecom_dlkm-$(CONFIG_COMPAT) += qseecom/qseecom_32bit_impl.o
