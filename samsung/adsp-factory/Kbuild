@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m := sec_adsp_factory.o
+sec_adsp_factory-y := main.o sensors_core.o adsp_factory.o ssc_core.o \
+	lsm6dso_accel.o lsm6dso_gyro.o stk31610_light.o ak09918_mag.o \
+	flip_cover_detector.o
+ccflags-y += -I$(src)/include -DCONFIG_ADSP_FACTORY -DCONFIG_VBUS_NOTIFIER \
+	-DCONFIG_SEC_VIB_NOTIFIER -DCONFIG_SEC_A52XQ_PROJECT
