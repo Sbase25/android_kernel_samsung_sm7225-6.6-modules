@@ -210,8 +210,12 @@ static int apr_tal_rpmsg_probe(struct rpmsg_device *rpdev)
 	int ret = 0;
 	const char* dest;
 
+	/* older trees name the mailbox, newer ones label the edge */
 	ret = of_property_read_string(rpdev->dev.parent->of_node,
 				   "mbox-names", &dest);
+	if (ret < 0)
+		ret = of_property_read_string(rpdev->dev.parent->of_node,
+					      "label", &dest);
 
 	if(ret < 0){
 		pr_err("%s no parent source pid found\n", __func__);
@@ -226,14 +230,14 @@ static int apr_tal_rpmsg_probe(struct rpmsg_device *rpdev)
 			__func__, rpdev->id.name);
 		return -EINVAL;
 	}
-	if(strstr(dest, "adsp")) {
+	if (strstr(dest, "adsp") || !strcmp(dest, "lpass")) {
 		apr_ch =
 		&apr_svc_ch[APR_DL_SMD][APR_DEST_QDSP6][APR_CLIENT_AUDIO];
 		apr_ch->handle = rpdev;
 		apr_ch->channel_state = APR_CH_CONNECTED;
 		dev_set_drvdata(&rpdev->dev, apr_ch);
 		wake_up(&apr_ch->wait);
-	} else if(strstr(dest, "mpss")) {
+	} else if (strstr(dest, "mpss") || !strcmp(dest, "modem")) {
 		apr_ch =
 		&apr_svc_ch[APR_DL_SMD][APR_DEST_MODEM][APR_CLIENT_AUDIO];
 		apr_ch->handle = rpdev;

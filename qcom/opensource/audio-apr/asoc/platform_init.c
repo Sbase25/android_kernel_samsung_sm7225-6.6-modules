@@ -29,14 +29,15 @@ static int __init audio_platform_init(void)
 	msm_pcm_voip_init();
 	msm_transcode_loopback_init();
 	sec_adaptation_set_routing(msm_pcm_routing_get_bedai_info,
-				   msm_pcm_routing_get_fedai_info);
+				   msm_pcm_routing_get_fedai_info,
+				   q6audio_get_copp_idx_from_port_id);
 
 	return 0;
 }
 
 static void audio_platform_exit(void)
 {
-	sec_adaptation_set_routing(NULL, NULL);
+	sec_adaptation_set_routing(NULL, NULL, NULL);
 	msm_transcode_loopback_exit();
 	msm_pcm_voip_exit();
 	msm_pcm_voice_exit();

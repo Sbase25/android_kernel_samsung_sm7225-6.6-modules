@@ -27,12 +27,7 @@
 #define UNINIT_SERVICE -1
 
 static bool service_early_down;
-static struct platform_device *adsp_private;
 
-struct adsp_notify_private {
-	struct rproc *rproc_h;
-	bool notifier_probe_complete;
-};
 
 /*
  * Used for each client registered with audio notifier
@@ -166,24 +161,18 @@ static bool audio_notifier_is_service_enabled(int service)
 
 static int audio_notifier_reg_service(int service, int domain)
 {
+	/* the names remoteproc gives to the restart notifications */
+	static const char * const ssr_name[AUDIO_NOTIFIER_MAX_DOMAINS] = {
+		[AUDIO_NOTIFIER_ADSP_DOMAIN] = "lpass",
+		[AUDIO_NOTIFIER_MODEM_DOMAIN] = "mpss",
+	};
 	void *handle;
 	int ret = 0;
 	int curr_state = AUDIO_NOTIFIER_SERVICE_DOWN;
-	struct platform_device *pdev = adsp_private;
-	struct adsp_notify_private *priv = NULL;
-	struct rproc *rproc;
-
-	priv = platform_get_drvdata(pdev);
-	if (!priv) {
-		dev_err_ratelimited(&pdev->dev, " %s: Private data get failed\n", __func__);
-		return ret;;
-	}
-
-	rproc = priv->rproc_h;
 
 	switch (service) {
 	case AUDIO_NOTIFIER_SSR_SERVICE:
-		handle = audio_ssr_register(rproc->name,
+		handle = audio_ssr_register(ssr_name[domain],
 			service_data[service][domain].hook.nb);
 		break;
 	case AUDIO_NOTIFIER_PDR_SERVICE:
@@ -623,102 +612,23 @@ static int audio_notifier_late_init(void)
 
 bool audio_notifier_probe_status(void)
 {
-	struct adsp_notify_private *priv = NULL;
-	struct platform_device *pdev = NULL;
-
-	if (!adsp_private)
-		goto exit;
-
-	pdev = adsp_private;
-	priv = platform_get_drvdata(pdev);
-	if (!priv) {
-		dev_err(&pdev->dev," %s: Private data get failed\n", __func__);
-		goto exit;
-	}
-	if (priv->notifier_probe_complete) {
-		dev_dbg(&pdev->dev, "%s: audio notify probe successfully completed\n",
-			__func__);
-		return true;
-	}
-exit:
-	return false;
+	/* the module loads only after audio_notifier_init() went well */
+	return true;
 }
 EXPORT_SYMBOL(audio_notifier_probe_status);
 
-static int audio_notify_probe(struct platform_device *pdev)
-{
-	int ret = -EINVAL;
-	struct adsp_notify_private *priv = NULL;
-	struct property *prop;
-	int size;
-	phandle rproc_phandle;
-
-	adsp_private = NULL;
-	priv = devm_kzalloc(&pdev->dev, sizeof(*priv), GFP_KERNEL);
-	if (!priv) {
-		ret = -ENOMEM;
-		return ret;
-	}
-	priv->notifier_probe_complete = false;
-	platform_set_drvdata(pdev, priv);
-	prop = of_find_property(pdev->dev.of_node, "qcom,rproc-handle", &size);
-	if (!prop) {
-		dev_err(&pdev->dev, "Missing remotproc handle\n");
-		return ret;
-	}
-	rproc_phandle = be32_to_cpup(prop->value);
-
-	priv->rproc_h = rproc_get_by_phandle(rproc_phandle);
-	if (!priv->rproc_h) {
-		dev_info_ratelimited(&pdev->dev, "remotproc handle NULL\n");
-		ret = -EPROBE_DEFER;
-		return ret;
-	}
-
-	adsp_private = pdev;
-
-	audio_notifier_subsys_init();
-
-	audio_notifier_init_service(AUDIO_NOTIFIER_PDR_SERVICE);
-	/* Do not return error since PDR enablement is not critical */
-	audio_notifier_late_init();
-
-	priv->notifier_probe_complete = true;
-
-	return 0;
-}
-
-static int audio_notify_remove(struct platform_device *pdev)
-{
-	return 0;
-}
-
-static const struct of_device_id adsp_notify_dt_match[] = {
-	{ .compatible = "qcom,adsp-notify" },
-	{ }
-};
-MODULE_DEVICE_TABLE(of, adsp_notify_dt_match);
-
-static struct platform_driver adsp_notify_driver = {
-	.driver = {
-		.name = "adsp-notify",
-		.owner = THIS_MODULE,
-		.of_match_table = adsp_notify_dt_match,
-		.suppress_bind_attrs = true,
-	},
-	.probe = audio_notify_probe,
-	.remove = audio_notify_remove,
-};
-
 static int __init audio_notifier_init(void)
 {
-	return platform_driver_register(&adsp_notify_driver);
+	audio_notifier_subsys_init();
+	audio_notifier_init_service(AUDIO_NOTIFIER_PDR_SERVICE);
+	audio_notifier_late_init();
+
+	return 0;
 }
 module_init(audio_notifier_init);
 
 static void __exit audio_notifier_exit(void)
 {
-	platform_driver_unregister(&adsp_notify_driver);
 }
 module_exit(audio_notifier_exit);
 

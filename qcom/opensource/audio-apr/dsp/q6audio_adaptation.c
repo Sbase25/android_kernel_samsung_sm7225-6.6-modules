@@ -36,14 +36,17 @@
 static void (*routing_bedai)(int be_idx, struct msm_pcm_routing_bdai_data *be_dai);
 static void (*routing_fedai)(int fe_idx, int sess_type,
 			     struct msm_pcm_routing_fdai_data *fe_dai);
+static int (*routing_copp_idx)(int port_id, enum sb_type func_type, int *copp_idx);
 
 void sec_adaptation_set_routing(
 		void (*bedai)(int be_idx, struct msm_pcm_routing_bdai_data *be_dai),
 		void (*fedai)(int fe_idx, int sess_type,
-			      struct msm_pcm_routing_fdai_data *fe_dai))
+			      struct msm_pcm_routing_fdai_data *fe_dai),
+		int (*copp_idx)(int port_id, enum sb_type func_type, int *copp_idx))
 {
 	WRITE_ONCE(routing_bedai, bedai);
 	WRITE_ONCE(routing_fedai, fedai);
+	WRITE_ONCE(routing_copp_idx, copp_idx);
 }
 EXPORT_SYMBOL(sec_adaptation_set_routing);
 
@@ -55,6 +58,13 @@ static void routing_get_bedai_info(int be_idx, struct msm_pcm_routing_bdai_data 
 		get(be_idx, be_dai);
 	else
 		memset(be_dai, 0, sizeof(*be_dai));
+}
+
+static int routing_get_copp_idx(int port_id, enum sb_type func_type, int *copp_idx)
+{
+	int (*get)(int, enum sb_type, int *) = READ_ONCE(routing_copp_idx);
+
+	return get ? get(port_id, func_type, copp_idx) : -EINVAL;
 }
 
 static void routing_get_fedai_info(int fe_idx, int sess_type,
@@ -820,7 +830,7 @@ static int sec_audio_sb_rx_vol_put(struct snd_kcontrol *kcontrol,
 	int port_id, copp_idx;
 
 	port_id = afe_port.spk_rx_port;
-	ret = q6audio_get_copp_idx_from_port_id(port_id, SB_VOLUME, &copp_idx);
+	ret = routing_get_copp_idx(port_id, SB_VOLUME, &copp_idx);
 	if (ret) {
 		pr_err("%s: Could not get copp idx for port_id=%d\n",
 			__func__, port_id);
@@ -983,7 +993,7 @@ static int sec_audio_sound_boost_put(struct snd_kcontrol *kcontrol,
 	enum sb_type func_type = (uint32_t)ucontrol->value.integer.value[0];
 
 	port_id = afe_port.spk_rx_port;
-	ret = q6audio_get_copp_idx_from_port_id(port_id, func_type, &copp_idx);
+	ret = routing_get_copp_idx(port_id, func_type, &copp_idx);
 	if (ret) {
 		pr_err("%s: Could not get copp idx for port_id=%d\n",
 			__func__, port_id);
@@ -1062,7 +1072,7 @@ static int sec_audio_sb_rotation_put(struct snd_kcontrol *kcontrol,
 	}
 
 	port_id = afe_port.spk_rx_port;
-	ret = q6audio_get_copp_idx_from_port_id(port_id, func_type, &copp_idx);
+	ret = routing_get_copp_idx(port_id, func_type, &copp_idx);
 	if (ret) {
 		pr_err("%s: Could not get copp idx for port_id=%d\n",
 			__func__, port_id);
@@ -1091,7 +1101,7 @@ static int sec_audio_sb_flatmotion_put(struct snd_kcontrol *kcontrol,
 	int port_id, copp_idx;
 
 	port_id = afe_port.spk_rx_port;
-	ret = q6audio_get_copp_idx_from_port_id(port_id, SB_FLATMOTION, &copp_idx);
+	ret = routing_get_copp_idx(port_id, SB_FLATMOTION, &copp_idx);
 	if (ret) {
 		pr_err("%s: Could not get copp idx for port_id=%d\n",
 			__func__, port_id);

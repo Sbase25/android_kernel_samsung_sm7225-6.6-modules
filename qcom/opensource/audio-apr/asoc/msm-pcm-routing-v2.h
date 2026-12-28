@@ -667,6 +667,7 @@ int q6audio_get_copp_idx_from_port_id(int port_id, enum sb_type func_type,
 void sec_adaptation_set_routing(
 		void (*bedai)(int be_idx, struct msm_pcm_routing_bdai_data *be_dai),
 		void (*fedai)(int fe_idx, int sess_type,
-			      struct msm_pcm_routing_fdai_data *fe_dai));
+			      struct msm_pcm_routing_fdai_data *fe_dai),
+		int (*copp_idx)(int port_id, enum sb_type func_type, int *copp_idx));
 
 #endif /*_MSM_PCM_H*/
