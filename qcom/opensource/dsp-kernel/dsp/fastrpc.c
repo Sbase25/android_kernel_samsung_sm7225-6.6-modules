@@ -4732,6 +4732,7 @@ static int fastrpc_req_mmap(struct fastrpc_user *fl, char __user *argp)
 	struct timespec64 start_ts, end_ts;
 	int err;
 	unsigned long flags;
+	bool add_pages;
 
 	if (atomic_read(&fl->state) != DSP_CREATE_COMPLETE) {
 		dev_err(fl->cctx->dev,
@@ -4746,8 +4747,13 @@ static int fastrpc_req_mmap(struct fastrpc_user *fl, char __user *argp)
 
 	smmucb = &fl->sctx->smmucb[DEFAULT_SMMU_IDX];
 	dev = smmucb->dev;
-	if ((req.flags == ADSP_MMAP_ADD_PAGES ||
-		req.flags == ADSP_MMAP_REMOTE_HEAP_ADDR) && !fl->is_unsigned_pd) {
+	/*
+	 * A library of the 4.19 kernel never brings its own pages: it asks the
+	 * kernel for them, for an unsigned process as well.
+	 */
+	add_pages = req.flags == ADSP_MMAP_ADD_PAGES || req.flags == ADSP_MMAP_ADD_PAGES_LLC;
+	if ((add_pages && (!fl->is_unsigned_pd || (req.fd < 0 && !req.vaddrin))) ||
+	    (req.flags == ADSP_MMAP_REMOTE_HEAP_ADDR && !fl->is_unsigned_pd)) {
 		if (req.vaddrin) {
 			dev_err(dev,
 			"adding user allocated pages is only supported for unsigned PD\n");
@@ -4769,7 +4775,7 @@ static int fastrpc_req_mmap(struct fastrpc_user *fl, char __user *argp)
 		 * Update dev with correct SMMU device,
 		 * on which the memory is allocated.
 		 */
-		if (req.flags == ADSP_MMAP_ADD_PAGES)
+		if (add_pages)
 			dev = buf->smmucb->dev;
 
 		req_msg.pgid = fl->tgid_frpc;
