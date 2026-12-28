@@ -3860,7 +3860,7 @@ long kgsl_ioctl_gpuobj_sync(struct kgsl_device_private *dev_priv,
 	ptr = u64_to_user_ptr(param->objs);
 
 	for (i = 0; i < param->count; i++) {
-		ret = copy_struct_from_user(&objs[i], sizeof(*objs), ptr,
+		ret = kgsl_copy_entry_from_user(&objs[i], sizeof(*objs), ptr,
 			param->obj_len);
 		if (ret)
 			goto out;

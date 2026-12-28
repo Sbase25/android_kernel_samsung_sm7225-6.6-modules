@@ -7,6 +7,7 @@
 #ifndef _KGSL_UTIL_H_
 #define _KGSL_UTIL_H_
 
+#include <linux/uaccess.h>
 #include <linux/version.h>
 
 #define KGSL_DRIVER "kgsl_driver"
@@ -262,4 +263,19 @@ void isdb_write(void __iomem *base, u32 offset);
 #else
 #define kgsl_timer_container_of from_timer
 #endif
+
+/*
+ * Copy one entry of a list that userspace hands over.  Older userspace drivers
+ * pass the size of the whole list instead of the size of one entry, so look
+ * only at the part that is known here instead of refusing the rest.
+ */
+static inline int kgsl_copy_entry_from_user(void *dst, size_t ksize,
+		const void __user *src, size_t usize)
+{
+	if (!usize)
+		return -EINVAL;
+
+	return copy_struct_from_user(dst, ksize, src, min(ksize, usize));
+}
+
 #endif
