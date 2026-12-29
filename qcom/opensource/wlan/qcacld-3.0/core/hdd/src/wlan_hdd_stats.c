@@ -8488,6 +8488,7 @@ wlan_hdd_get_sta_tx_rate_stats(struct wlan_hdd_link_info *link_info)
 	struct stats_event *stats;
 	struct hdd_fw_txrx_stats txrx_stats = {0};
 	struct hdd_stats *hdd_stats = &link_info->hdd_stats;
+	struct hdd_context *hdd_ctx = WLAN_HDD_GET_CTX(link_info->adapter);
 	int errno = 0;
 	uint8_t *peer_addr;
 
@@ -8500,13 +8501,21 @@ wlan_hdd_get_sta_tx_rate_stats(struct wlan_hdd_link_info *link_info)
 		return;
 	}
 
+	/* older firmware never answers, do not wait for it every time */
+	if (hdd_ctx->peer_stats_info_misses >= HDD_PEER_STATS_INFO_MAX_MISSES)
+		return;
+
 	peer_addr = link_info->session.station.conn_info.bssid.bytes;
 	stats = wlan_cfg80211_mc_cp_stats_get_peer_stats_ext(link_info->vdev,
 							     peer_addr,
 							     &errno);
-	if (errno)
+	if (errno) {
+		if (errno == -ETIMEDOUT)
+			hdd_ctx->peer_stats_info_misses++;
 		return;
+	}
 
+	hdd_ctx->peer_stats_info_misses = 0;
 	wlan_hdd_fill_rate_info(&txrx_stats, stats->peer_stats_info_ext);
 	hdd_stats->class_a_stat.tx_rate_version = txrx_stats.tx_rate.version;
 	hdd_stats->class_a_stat.is_tx_rate_version_checked = true;

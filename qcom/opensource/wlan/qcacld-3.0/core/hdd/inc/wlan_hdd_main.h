@@ -1954,8 +1954,11 @@ enum wlan_state_ctrl_str_id {
 #define MAX_TGT_HW_NAME_LEN 32
 #define HDD_MAX_IFACE_TYPE 2
 
+#define HDD_PEER_STATS_INFO_MAX_MISSES 3
+
 /**
  * struct hdd_context - hdd shared driver and psoc/device context
+ * @peer_stats_info_misses: unanswered peer stats requests in a row
  * @psoc: object manager psoc context
  * @pdev: object manager pdev context
  * @mac_handle: opaque handle to MAC context
@@ -2165,6 +2168,8 @@ enum wlan_state_ctrl_str_id {
  * @usd_adapter: adapter on which USD frames to be forwarded to userspace
  */
 struct hdd_context {
+	/* peer stats requests in a row that the firmware did not answer */
+	uint8_t peer_stats_info_misses;
 	struct wlan_objmgr_psoc *psoc;
 	struct wlan_objmgr_pdev *pdev;
 	mac_handle_t mac_handle;
