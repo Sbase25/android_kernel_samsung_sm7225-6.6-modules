@@ -11,6 +11,9 @@
 #include <sound/control.h>
 #include <asoc/msm-pcm-component.h>
 
+/* in ms, the shortest wait of sound/core/pcm_lib.c in the 4.19 kernel of Samsung */
+#define MSM_PCM_WAIT_MS	1000
+
 static const struct msm_pcm_component *to_msm(struct snd_soc_component *component)
 {
 	return container_of(component->driver, struct msm_pcm_component, drv);
@@ -19,6 +22,15 @@ static const struct msm_pcm_component *to_msm(struct snd_soc_component *componen
 static int msm_c_open(struct snd_soc_component *component,
 		      struct snd_pcm_substream *substream)
 {
+	/*
+	 * A stream stands still while the back end below it is switched, for
+	 * example from the earpiece to the speaker, and that takes up to half a
+	 * second. ALSA used to wait at least a second before it gave up, now it
+	 * is only a little longer than the buffer. The audio HAL then gets -EIO,
+	 * closes the stream and opens it again, which switches the back end once
+	 * more.
+	 */
+	substream->wait_time = MSM_PCM_WAIT_MS;
 	return to_msm(component)->ops->open(substream);
 }
 
