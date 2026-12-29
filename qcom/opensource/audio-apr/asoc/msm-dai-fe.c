@@ -2343,10 +2343,12 @@ static struct snd_soc_dai_driver msm_fe_dais[] = {
 			.rate_min =	8000,
 			.rate_max = 384000,
 		},
-#ifndef CONFIG_SEC_SND_PRIMARY
-#endif /* CONFIG_SEC_SND_PRIMARY */
 		.name = "MultiMedia11",
+#ifdef CONFIG_SEC_SND_PRIMARY
+		.ops = &msm_fe_Multimedia_dai_ops_0,
+#else
 		.ops = &msm_fe_Multimedia_dai_ops_2,
+#endif /* CONFIG_SEC_SND_PRIMARY */
 	},
 	{
 		.playback = {
